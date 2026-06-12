@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台灣城市即時氣象與五天預報站 | Taiwan Weather</title>
+  <meta name="description" content="提供台灣22個縣市的當前即時天氣情況、精確氣溫、濕度、風速、日出日落時間以及未來五天的氣溫與天氣狀態預報。配合優美的在地名勝背景與深淺色主題切換。">
+  
+  <!-- Preconnect to external resources -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preconnect" href="https://api.openweathermap.org">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  
+  <!-- Application Stylesheet -->
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Dynamic Background Images (For smooth transition) -->
+  <div class="bg-layer active" id="bg-layer-1"></div>
+  <div class="bg-layer" id="bg-layer-2"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- Main Application Wrapper -->
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-logo">
+        <i class="fa-solid fa-cloud-sun-rain logo-icon"></i>
+        <h1>台灣即時氣象站</h1>
+      </div>
+      
+      <!-- Theme Switcher (Light / Dark / System) -->
+      <div class="theme-switcher-container">
+        <div class="theme-switcher">
+          <button class="theme-btn" id="theme-light" title="亮色模式" aria-label="切換至亮色模式">
+            <i class="fa-solid fa-sun"></i>
+            <span>亮色</span>
+          </button>
+          <button class="theme-btn" id="theme-dark" title="暗色模式" aria-label="切換至暗色模式">
+            <i class="fa-solid fa-moon"></i>
+            <span>暗色</span>
+          </button>
+          <button class="theme-btn" id="theme-system" title="跟隨系統" aria-label="切換至系統預設">
+            <i class="fa-solid fa-desktop"></i>
+            <span>系統</span>
+          </button>
+          <div class="theme-indicator"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-layout">
+      
+      <!-- Left Column: Current Weather Focus (Hero) -->
+      <section class="weather-hero-section">
+        <div class="weather-hero-card glass-panel" id="hero-card">
+          <!-- Loading Spinner overlay -->
+          <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <p>正在獲取最新天氣資訊...</p>
+          </div>
+
+          <!-- Dynamic Weather Effect Animation Container -->
+          <div class="weather-visual-container" id="weather-visual-container">
+            <!-- Dynamic elements like sun, clouds, rain will be inserted here by JS -->
+            <div class="weather-effect-wrapper clear-day-effect">
+              <div class="sun-glow"></div>
+              <div class="sun-body"></div>
+            </div>
+          </div>
+
+          <!-- Weather Info -->
+          <div class="weather-hero-info">
+            <div class="location-box">
+              <h2 id="current-city-name">載入中...</h2>
+              <p id="current-local-time">--月--日 星期- --:--</p>
+            </div>
+            
+            <div class="temp-box">
+              <span id="current-temp" class="outfit-font">--</span><span class="temp-unit">°C</span>
+            </div>
+
+            <div class="condition-box">
+              <span id="weather-description">氣象讀取中</span>
+              <div class="temp-range">
+                <span id="temp-max"><i class="fa-solid fa-temperature-arrow-up"></i> --°</span>
+                <span class="range-divider">/</span>
+                <span id="temp-min"><i class="fa-solid fa-temperature-arrow-down"></i> --°</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Controls, Details & Forecast -->
+      <section class="weather-dashboard-section">
+        
+        <!-- City Selector Card -->
+        <div class="city-selector-card glass-panel">
+          <div class="search-bar-container">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="city-search" placeholder="搜尋台灣縣市 (如：台北、高雄、Kaohsiung)..." autocomplete="off">
+            <button id="search-clear-btn" class="clear-btn" style="display: none;">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+            <ul id="search-suggestions" class="search-suggestions-list" style="display: none;"></ul>
+          </div>
+
+          <div class="region-tabs-container">
+            <div class="region-tabs" id="region-tabs">
+              <button class="region-tab active" data-region="north">北部</button>
+              <button class="region-tab" data-region="central">中部</button>
+              <button class="region-tab" data-region="south">南部</button>
+              <button class="region-tab" data-region="east">東部</button>
+              <button class="region-tab" data-region="islands">離島</button>
+            </div>
+          </div>
+
+          <div class="city-chips-grid" id="city-chips-container">
+            <!-- City buttons will be inserted here dynamically -->
+          </div>
+        </div>
+
+        <!-- Weather Details Grid -->
+        <div class="weather-details-section">
+          <h3>今日天氣詳細指標</h3>
+          <div class="details-grid">
+            
+            <!-- Card 1: Feels Like -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box feels-like-icon">
+                <i class="fa-solid fa-temperature-half"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">體感溫度</span>
+                <span class="detail-value" id="detail-feels-like">-- °C</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Humidity -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box humidity-icon">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">相對濕度</span>
+                <span class="detail-value" id="detail-humidity">-- %</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Wind -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box wind-icon" id="wind-icon-container">
+                <i class="fa-solid fa-wind" id="wind-propeller"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">風速與風向</span>
+                <span class="detail-value" id="detail-wind">-- m/s (-)</span>
+              </div>
+            </div>
+
+            <!-- Card 4: Pressure -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box pressure-icon">
+                <i class="fa-solid fa-gauge-high"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">氣壓值</span>
+                <span class="detail-value" id="detail-pressure">-- hPa</span>
+              </div>
+            </div>
+
+            <!-- Card 5: Sunrise/Sunset -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box sunrise-icon">
+                <i class="fa-solid fa-sun-plant-wilt"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">日出 / 日落</span>
+                <span class="detail-value-small" id="detail-sun-times">-- / --</span>
+              </div>
+            </div>
+
+            <!-- Card 6: Visibility -->
+            <div class="detail-card glass-panel">
+              <div class="detail-icon-box visibility-icon">
+                <i class="fa-solid fa-eye"></i>
+              </div>
+              <div class="detail-info">
+                <span class="detail-label">能見度</span>
+                <span class="detail-value" id="detail-visibility">-- km</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 5-Day Forecast Section -->
+        <div class="forecast-section glass-panel">
+          <div class="forecast-header">
+            <h3>未來五天預報</h3>
+            <span class="forecast-sub">24 小時區間氣溫趨勢</span>
+          </div>
+          <div class="forecast-grid" id="forecast-container">
+            <!-- 5 forecast cards will be inserted here dynamically -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>© 2026 台灣即時氣象預報站. 資料來源：OpenWeather API. 繁體中文版本.</p>
+    </footer>
+  </div>
+
+  <!-- Application Logic -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
